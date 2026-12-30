@@ -98,17 +98,29 @@ public function update(Request $request)
 }
 
 // Admin --view all student profiles
+
 public function index(Request $request)
 {
-    // Only admin can view all students
     if ($request->user()->role !== 'admin') {
         return response()->json([
             'success' => false,
-            'message' => 'Unauthorized. Admin access required.',
+            'message' => 'Unauthorized access.',
         ], 403);
     }
 
+    $search = $request->query('search');
+
     $students = Student::with('user:id,name,email')
+        ->when($search, function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('student_id', 'like', "%{$search}%")
+                    ->orWhere('department', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
+        })
         ->latest()
         ->paginate(10);
 
@@ -118,6 +130,7 @@ public function index(Request $request)
         'students' => $students,
     ]);
 }
+
 public function showStudent(Request $request, $id)
 {
     // Only admin can view student details
