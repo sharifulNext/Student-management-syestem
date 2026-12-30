@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Student;
+
+class StudentController extends Controller
+{
+    public function store(Request $request)
+    {
+        // Only students can create their own profile
+        if ($request->user()->role !== 'student') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only students can create a student profile.',
+            ], 403);
+        }
+
+        // Check if profile already exists
+        if ($request->user()->student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Student profile already exists.',
+            ], 409);
+        }
+
+        // Validate student information
+        $validated = $request->validate([
+            'student_id' => 'required|string|max:50|unique:students,student_id',
+            'phone' => 'nullable|string|max:20',
+            'date_of_birth' => 'nullable|date',
+            'gender' => 'nullable|in:male,female,other',
+            'address' => 'nullable|string|max:500',
+            'department' => 'required|string|max:100',
+            'semester' => 'required|integer|min:1|max:12',
+            'enrollment_date' => 'required|date',
+        ]);
+
+        // Create profile for authenticated student
+        $student = $request->user()->student()->create($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Student profile created successfully!',
+            'student' => $student,
+        ], 201);
+
+        
+    }
+
+    public function show(Request $request)
+{
+    $student = $request->user()->student;
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student profile not found.',
+        ], 404);
+    }
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student profile retrieved successfully!',
+        'student' => $student,
+    ], 200);
+}
+// update student profile
+public function update(Request $request)
+{
+    $student = $request->user()->student;
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student profile not found.',
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'phone' => 'sometimes|nullable|string|max:20',
+        'date_of_birth' => 'sometimes|nullable|date',
+        'gender' => 'sometimes|nullable|in:male,female,other',
+        'address' => 'sometimes|nullable|string|max:500',
+        'department' => 'sometimes|string|max:100',
+        'semester' => 'sometimes|integer|min:1|max:12',
+    ]);
+
+    $student->update($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student profile updated successfully!',
+        'student' => $student,
+    ]);
+}
+
+// Admin --view all student profiles
+public function index(Request $request)
+{
+    // Only admin can view all students
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Admin access required.',
+        ], 403);
+    }
+
+    $students = Student::with('user:id,name,email')
+        ->latest()
+        ->paginate(10);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Students retrieved successfully!',
+        'students' => $students,
+    ]);
+}
+public function showStudent(Request $request, $id)
+{
+    // Only admin can view student details
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Admin access required.',
+        ], 403);
+    }
+
+    $student = Student::with('user:id,name,email')->find($id);
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student not found.',
+        ], 404);
+    }
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student details retrieved successfully!',
+        'student' => $student,
+    ], 200);
+}
+// Delete student profile (admin only)
+public function destroy(Request $request, $id)
+{
+    // Only admin can delete student profiles
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Admin access required.',
+        ], 403);
+    }
+
+    $student = Student::find($id);
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student not found.',
+        ], 404);
+    }
+
+    $student->delete();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student profile deleted successfully!',
+    ], 200);
+}
+// update student profile (admin only)
+public function adminUpdate(Request $request, $id)
+{
+    // Only admin can update student profiles
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Admin access required.',
+        ], 403);
+    }
+
+    $student = Student::find($id);
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student not found.',
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'phone' => 'sometimes|nullable|string|max:20',
+        'date_of_birth' => 'sometimes|nullable|date',
+        'gender' => 'sometimes|nullable|in:male,female,other',
+        'address' => 'sometimes|nullable|string|max:500',
+        'department' => 'sometimes|string|max:100',
+        'semester' => 'sometimes|integer|min:1|max:12',
+    ]);
+
+    $student->update($validated);
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student updated successfully!',
+        'student' => $student,
+    ]);
+}
+    
+}
