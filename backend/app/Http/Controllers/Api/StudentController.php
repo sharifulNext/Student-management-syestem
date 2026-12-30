@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Student;
 use Illuminate\Support\Facades\Storage;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
 
 
 class StudentController extends Controller
@@ -222,6 +225,90 @@ public function adminUpdate(Request $request, $id)
         'student' => $student,
     ]);
 }
+
+// Admin - Add new student with profile image
+public function adminStore(Request $request)
+{
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized. Admin access required.',
+        ], 403);
+    }
+
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|string|min:8',
+
+        'student_id' => 'required|string|max:50|unique:students,student_id',
+        'phone' => 'nullable|string|max:20',
+        'date_of_birth' => 'nullable|date',
+        'gender' => 'nullable|in:male,female,other',
+        'address' => 'nullable|string|max:500',
+        'department' => 'required|string|max:100',
+        'semester' => 'required|integer|min:1|max:12',
+        'enrollment_date' => 'required|date',
+
+        'profile_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+    ]);
+
+    $imagePath = null;
+
+    try {
+        $student = DB::transaction(function () use ($validated, $request, &$imagePath) {
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+
+            $student = $user->student()->create([
+                'student_id' => $validated['student_id'],
+                'phone' => $validated['phone'] ?? null,
+                'date_of_birth' => $validated['date_of_birth'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'address' => $validated['address'] ?? null,
+                'department' => $validated['department'],
+                'semester' => $validated['semester'],
+                'enrollment_date' => $validated['enrollment_date'],
+            ]);
+
+            if ($request->hasFile('profile_image')) {
+                $imagePath = $request->file('profile_image')
+                    ->store('student-profile', 'public');
+
+                $user->profile_image = $imagePath;
+                $user->save();
+
+                $student->profile_image = $imagePath;
+                $student->save();
+            }
+
+            return $student;
+        });
+
+    } catch (\Throwable $e) {
+        if ($imagePath) {
+            Storage::disk('public')->delete($imagePath);
+        }
+
+        throw $e;
+    }
+
+    $student->load('user:id,name,email,profile_image');
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Student added successfully!',
+        'student' => $student,
+        'image_url' => $student->profile_image
+            ? asset('storage/' . $student->profile_image)
+            : null,
+    ], 201);
+}
+
 
 public function analytics(Request $request)
 {

@@ -14,6 +14,7 @@ import StudentProfile from '../pages/student/Profile'
 
 import ProtectedRoute from '../components/common/ProtectedRoute'
 import AdminLayout from '../layouts/AdminLayout'
+import AddStudent from '../pages/admin/AddStudent'
 
 function AppRoutes() {
   return (
@@ -31,6 +32,7 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       >
+        <Route path="students/add" element={<AddStudent />} />
         <Route
           index
           element={<Navigate to="/admin/dashboard" replace />}

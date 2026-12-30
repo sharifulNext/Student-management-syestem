@@ -42,5 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/students/{id}', [StudentController::class, 'adminUpdate']);
     Route::get('/admin/analytics', [StudentController::class, 'analytics']);
     Route::post('/student/profile/image', [StudentController::class,'uploadProfileImage']);
+    Route::post('/admin/students', [StudentController::class,'adminStore']);
 
 });
