@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Student;
+use Illuminate\Support\Facades\Storage;
+
 
 class StudentController extends Controller
 {
@@ -268,6 +270,48 @@ public function analytics(Request $request)
             'semester_stats' => $semesterStats,
             'monthly_stats' => $monthlyStats,
         ],
+    ]);
+}
+
+public function uploadProfileImage(Request $request)
+{
+    $student = $request->user()->student;
+
+    if (!$student) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Student profile not found.',
+        ], 404);
+    }
+
+    $validated = $request->validate([
+        'profile_image' => [
+            'required',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:2048',
+        ],
+    ]);
+
+    // Store the new image
+    $path = $validated['profile_image']->store(
+        'student-profile',
+        'public'
+    );
+
+    // Remove the previous image after successful upload
+    if ($student->profile_image) {
+        Storage::disk('public')->delete($student->profile_image);
+    }
+
+    $student->profile_image = $path;
+    $student->save();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Profile image uploaded successfully!',
+        'profile_image' => $path,
+        'image_url' => Storage::disk('public')->url($path),
     ]);
 }
     
