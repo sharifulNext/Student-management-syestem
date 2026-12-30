@@ -40,5 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/students/{id}', [StudentController::class, 'showStudent']);
     Route::delete('/students/{id}', [StudentController::class, 'destroy']);
     Route::put('/students/{id}', [StudentController::class, 'adminUpdate']);
+    Route::get('/admin/analytics', [StudentController::class, 'analytics']);
 
 });

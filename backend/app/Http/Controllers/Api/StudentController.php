@@ -220,5 +220,55 @@ public function adminUpdate(Request $request, $id)
         'student' => $student,
     ]);
 }
+
+public function analytics(Request $request)
+{
+    if ($request->user()->role !== 'admin') {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized access.',
+        ], 403);
+    }
+
+    // Total students
+    $totalStudents = Student::count();
+
+    // Department-wise students
+    $departmentStats = Student::selectRaw(
+        'department, COUNT(*) as total'
+    )
+        ->groupBy('department')
+        ->orderByDesc('total')
+        ->get();
+
+    // Semester-wise students
+    $semesterStats = Student::selectRaw(
+        'semester, COUNT(*) as total'
+    )
+        ->groupBy('semester')
+        ->orderBy('semester')
+        ->get();
+
+    // Monthly registrations (last 6 months)
+    $monthlyStats = Student::selectRaw(
+        "DATE_FORMAT(created_at, '%Y-%m') as month,
+        COUNT(*) as total"
+    )
+        ->where('created_at', '>=', now()->subMonths(5)->startOfMonth())
+        ->groupBy('month')
+        ->orderBy('month')
+        ->get();
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Analytics retrieved successfully!',
+        'analytics' => [
+            'total_students' => $totalStudents,
+            'department_stats' => $departmentStats,
+            'semester_stats' => $semesterStats,
+            'monthly_stats' => $monthlyStats,
+        ],
+    ]);
+}
     
 }

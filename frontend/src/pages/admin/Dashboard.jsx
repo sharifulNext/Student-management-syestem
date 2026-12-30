@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-
+import AnalyticsCharts from '../../components/admin/AnalyticsCharts'
 import api from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 
@@ -45,6 +45,9 @@ function Dashboard() {
   const [totalStudents, setTotalStudents] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [analytics, setAnalytics] = useState(null)
+  const [analyticsLoading, setAnalyticsLoading] = useState(true)
+  const [analyticsError, setAnalyticsError] = useState('')
 
   // Fetch dashboard data
   useEffect(() => {
@@ -78,6 +81,30 @@ function Dashboard() {
     fetchDashboardData()
   }, [])
 
+  // Fetch analytics data
+  useEffect(() => {
+  const fetchAnalytics = async () => {
+    try {
+      setAnalyticsLoading(true)
+      setAnalyticsError('')
+
+      const response = await api.get('/admin/analytics')
+
+      setAnalytics(response.data.analytics)
+    } catch (error) {
+      console.error('Analytics fetch failed:', error)
+
+      setAnalyticsError(
+        error.response?.data?.message ||
+        'Failed to load analytics.'
+      )
+    } finally {
+      setAnalyticsLoading(false)
+    }
+  }
+
+  fetchAnalytics()
+}, [])
   // Statistics
   const stats = [
     {
@@ -225,6 +252,20 @@ function Dashboard() {
           })}
         </div>
       </section>
+       {/* Analytics Section */}
+      {analyticsError ? (
+        <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+          {analyticsError}
+        </div>
+      ) : analyticsLoading ? (
+        <div className="mb-8 rounded-2xl border border-slate-200 bg-white p-6">
+          <p className="animate-pulse text-sm text-slate-500">
+            Loading analytics...
+          </p>
+        </div>
+      ) : (
+        <AnalyticsCharts analytics={analytics} />
+      )}
 
       {/* Recent Students */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
