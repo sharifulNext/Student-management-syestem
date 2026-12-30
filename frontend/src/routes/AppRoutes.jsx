@@ -1,16 +1,19 @@
+
 import { Routes, Route, Navigate } from 'react-router-dom'
 
 import Login from '../pages/auth/Login'
 import Register from '../pages/auth/Register'
 
 import AdminDashboard from '../pages/admin/Dashboard'
-import StudentDashboard from '../pages/student/Dashboard'
-import StudentProfile from '../pages/student/Profile'
 import AdminStudents from '../pages/admin/Students'
 import StudentDetails from '../pages/admin/StudentDetails'
 import EditStudent from '../pages/admin/EditStudent'
 
+import StudentDashboard from '../pages/student/Dashboard'
+import StudentProfile from '../pages/student/Profile'
+
 import ProtectedRoute from '../components/common/ProtectedRoute'
+import AdminLayout from '../layouts/AdminLayout'
 
 function AppRoutes() {
   return (
@@ -21,37 +24,26 @@ function AppRoutes() {
 
       {/* Admin Routes */}
       <Route
-        path="/admin/dashboard"
+        path="/admin"
         element={
           <ProtectedRoute allowedRole="admin">
-            <AdminDashboard />
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
-   <Route
-         path="/admin/students"
-     element={
-    <ProtectedRoute allowedRole="admin">
-      <AdminStudents />
-    </ProtectedRoute>
-  }
-/>
-   <Route
-  path="/admin/students/:id"
-  element={
-    <ProtectedRoute allowedRole="admin">
-      <StudentDetails />
-    </ProtectedRoute>
-  }
-/>
-    <Route
-      path="/admin/students/:id/edit"
-      element={
-        <ProtectedRoute allowedRole="admin">
-          <EditStudent />
-        </ProtectedRoute>
-      }
-    />
+      >
+        <Route
+          index
+          element={<Navigate to="/admin/dashboard" replace />}
+        />
+
+        <Route path="dashboard" element={<AdminDashboard />} />
+
+        <Route path="students" element={<AdminStudents />} />
+
+        <Route path="students/:id" element={<StudentDetails />} />
+
+        <Route path="students/:id/edit" element={<EditStudent />} />
+      </Route>
 
       {/* Student Routes */}
       <Route
@@ -62,7 +54,8 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-        <Route
+
+      <Route
         path="/student/profile"
         element={
           <ProtectedRoute allowedRole="student">
@@ -71,9 +64,16 @@ function AppRoutes() {
         }
       />
 
-      {/* Default Route */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* Default Routes */}
+      <Route
+        path="/"
+        element={<Navigate to="/login" replace />}
+      />
+
+      <Route
+        path="*"
+        element={<Navigate to="/login" replace />}
+      />
     </Routes>
   )
 }
